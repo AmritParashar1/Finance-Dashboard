@@ -12,9 +12,10 @@
     "@google/generative-ai": "^0.21.0",
     "axios": "^1.7.7",
     "cors": "^2.8.5",
-    "express": "^4.21.1",
-    "ws": "^8.18.0",
     "dotenv": "^16.4.5",
-    "node-fetch": "^3.3.2"
+    "express": "^4.21.1",
+    "node-fetch": "^3.3.2",
+    "ws": "^8.18.0",
+    "yahoo-finance2": "^3.14.1"
   }
 }

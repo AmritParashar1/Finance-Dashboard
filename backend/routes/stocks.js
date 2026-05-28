@@ -1,5 +1,7 @@
 import { Router } from 'express';
 import { getStockData, getLiveStocks, generateCandlesticks } from '../services/nseService.js';
+import { getForecast } from '../services/forecastService.js';
+import { fetchRealCandles } from '../services/yahooService.js';
 
 export const stocksRouter = Router();
 
@@ -33,9 +35,41 @@ stocksRouter.get('/:symbol', (req, res) => {
   res.json({ success: true, data: { symbol, ...data }, timestamp: new Date().toISOString() });
 });
 
-stocksRouter.get('/:symbol/candles', (req, res) => {
+// Try real Yahoo Finance 5-min candles first; fall back to GBM simulation
+stocksRouter.get('/:symbol/candles', async (req, res) => {
   const symbol = req.params.symbol.toUpperCase();
-  const bars = parseInt(req.query.bars) || 120;
+  const bars   = parseInt(req.query.bars) || 120;
+
+  const realCandles = await fetchRealCandles(symbol, bars);
+  if (realCandles && realCandles.length >= 10) {
+    return res.json({ success: true, data: realCandles, source: 'yahoo', timestamp: new Date().toISOString() });
+  }
+
   const candles = generateCandlesticks(symbol, bars);
-  res.json({ success: true, data: candles, timestamp: new Date().toISOString() });
+  res.json({ success: true, data: candles, source: 'simulated', timestamp: new Date().toISOString() });
+});
+
+// ── GARCH Volatility Forecast ────────────────────────────────────────────────
+stocksRouter.get('/:symbol/forecast', async (req, res) => {
+  const symbol = req.params.symbol.toUpperCase();
+  const steps  = Math.min(parseInt(req.query.steps) || 20, 50);
+
+  const data = await getForecast(symbol, steps);
+
+  if (!data) {
+    return res.json({
+      success:   true,
+      available: false,
+      data:      null,
+      message:   'Forecast service offline — run forecast/start.bat to enable GARCH',
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  res.json({
+    success:   true,
+    available: true,
+    data,
+    timestamp: new Date().toISOString(),
+  });
 });

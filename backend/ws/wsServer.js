@@ -1,12 +1,13 @@
 // WebSocket Server - Broadcasts real-time market data to all connected clients
 
-import { applyTickFluctuation, getLiveStocks, getLiveIndices, getMarketBreadth, getSectorPerformance, getTopGainers, getTopLosers, getMostActive } from '../services/nseService.js';
+import { applyTickFluctuation, getLiveStocks, getLiveIndices, getMarketBreadth, getSectorPerformance, getTopGainers, getTopLosers, getMostActive, refreshFromYahoo } from '../services/nseService.js';
 import { generateGeminiInsights, getFallbackInsights } from '../services/aiInsights.js';
 
-const BROADCAST_INTERVAL = 1500;   // Price ticks every 1.5s
-const INSIGHT_INTERVAL = 30000;    // AI insights every 30s
-const BREADTH_INTERVAL = 5000;     // Market breadth every 5s
-const SENTIMENT_INTERVAL = 8000;   // Sentiment every 8s
+const BROADCAST_INTERVAL  = 1500;   // Price ticks every 1.5 s
+const INSIGHT_INTERVAL    = 30000;   // AI insights every 30 s
+const BREADTH_INTERVAL    = 5000;    // Market breadth every 5 s
+const SENTIMENT_INTERVAL  = 8000;    // Sentiment every 8 s
+const YAHOO_REFRESH_INTERVAL = 60000; // Sync real prices every 60 s
 
 function broadcast(wss, data) {
   const msg = JSON.stringify(data);
@@ -137,4 +138,9 @@ export function startWebSocketServer(wss) {
       timestamp: new Date().toISOString()
     });
   }, INSIGHT_INTERVAL);
+
+  // ── Yahoo Finance price sync ──────────────────────────────────────────────
+  setInterval(async () => {
+    await refreshFromYahoo();
+  }, YAHOO_REFRESH_INTERVAL);
 }

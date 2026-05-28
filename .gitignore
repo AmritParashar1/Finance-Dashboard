@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+forecast/venv/
 .pnp
 .pnp.*
 .yarn/*
